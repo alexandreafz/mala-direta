@@ -54,6 +54,34 @@ EN = {
     "Abra uma base de dados: CSV, planilha ODS ou documento ODT com uma tabela.":
         "Open a data source: CSV, ODS spreadsheet or ODT document with a table.",
     "Nº": "No.",
+    # ---------------------------------------------------------- criar e editar a base
+    "Nova base…": "New data…", "Criar uma base de dados vazia, com as colunas que você quiser":
+        "Create an empty data source, with the columns you want",
+    "Salvar": "Save", "Salvar a base em CSV": "Save the data as CSV",
+    "Excluir linhas": "Delete rows",
+    "Adicionar uma linha (registro)": "Add a row (record)", "Excluir as linhas selecionadas": "Delete the selected rows",
+    "Adicionar uma coluna (campo)": "Add a column (field)", "Renomear coluna…": "Rename column…",
+    "Renomear a coluna atual (ou dois cliques no título)": "Rename the current column (or double-click its title)",
+    "Excluir coluna": "Delete column", "Excluir a coluna atual": "Delete the current column",
+    "Para editar, dois cliques na célula (Enter confirma, Shift+Enter quebra a linha).":
+        "To edit, double-click a cell (Enter confirms, Shift+Enter adds a line break).",
+    "Ver na prévia": "Show in preview", "Adicionar linha": "Add row", "Adicionar coluna…": "Add column…",
+    "Salve as alterações da base antes de mudar esta opção.": "Save the data changes before changing this option.",
+    "Abra uma base de dados (CSV, planilha ODS ou documento ODT com uma tabela) ou crie uma nova.":
+        "Open a data source (CSV, ODS spreadsheet or ODT document with a table) or create a new one.",
+    "— alterações não salvas": "— unsaved changes", "(nova base, ainda não salva)": "(new data, not saved yet)",
+    "A base de dados foi alterada. Salvar em CSV?": "The data was changed. Save it as CSV?",
+    "Nova base de dados": "New data source", "Nomes das colunas (campos), separados por vírgula:":
+        "Column (field) names, separated by commas:",
+    "Nome, Endereço, Cidade, CEP": "Name, Address, City, ZIP", "Nova base": "New data",
+    "Não há base para salvar. Crie uma com “Nova base…”.": "There is no data to save. Create it with “New data…”.",
+    "base": "data", "Salvar base de dados": "Save data source", "CSV (*.csv)": "CSV (*.csv)",
+    "Base salva em {0}": "Data saved to {0}", "Excluir {0} linhas?": "Delete {0} rows?",
+    "Nome da coluna:": "Column name:", "Já existe uma coluna chamada “{0}”.": "There is already a column named “{0}”.",
+    "Adicionar coluna": "Add column", "Renomear coluna": "Rename column",
+    "Clique numa célula da coluna que quer mudar.": "Click a cell in the column you want to change.",
+    "A base precisa de pelo menos uma coluna.": "The data needs at least one column.",
+    "Excluir a coluna “{0}” e todos os seus dados?": "Delete the column “{0}” and all its data?",
     # ---------------------------------------------------------- Modelo
     "<p>«Nome»</p><p></p><p>Prezado(a) «Nome»,</p><p>(escreva aqui o texto da carta)</p><p></p>"
     "<p>Atenciosamente,</p>":

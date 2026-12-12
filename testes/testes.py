@@ -102,6 +102,37 @@ from maladireta.janela import Janela  # noqa: E402
 
 app = QApplication([])
 j = Janela()
+# criar e editar uma base na própria janela, salvar em CSV e ler de novo
+import maladireta.janela as mj  # noqa: E402
+from PyQt6.QtCore import Qt as _Qt  # noqa: E402
+
+nova_csv = os.path.join(TEMP, "nova.csv")
+respostas = iter([("Nome, Turma", True), ("Cidade", True), ("Nome completo", True)])
+mj.QInputDialog.getText = staticmethod(lambda *a, **k: next(respostas))
+mj.QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (nova_csv, ""))
+j.nova_base()
+m_ = j.registros
+confere(m_.colunas == ["Nome", "Turma"] and len(m_.linhas) == 1, "nova base com 1 linha")
+m_.setData(m_.index(0, 1), "Ana; Souza", _Qt.ItemDataRole.EditRole)
+m_.setData(m_.index(0, 2), "3º A\nmanhã", _Qt.ItemDataRole.EditRole)
+j.adicionar_linha()
+m_.setData(m_.index(1, 1), "Bruno", _Qt.ItemDataRole.EditRole)
+j.adicionar_linha()                                        # linha vazia: não vai para o CSV
+j.tabela.setCurrentIndex(j.filtro.mapFromSource(m_.index(0, 2)))
+j.adicionar_coluna()                                       # "Cidade" depois de Turma
+m_.setData(m_.index(1, 3), "Brasília", _Qt.ItemDataRole.EditRole)
+j.renomear_coluna(0)                                       # Nome → Nome completo
+confere(m_.colunas == ["Nome completo", "Turma", "Cidade"] and j.base_modificada, "editar colunas")
+confere(len(m_.registros()) == 2, "linha vazia não é registro")
+confere(j.salvar_base() and not j.base_modificada, "salvar base em CSV")
+t2 = ler_base(nova_csv)[0]
+confere(t2.colunas == ["Nome completo", "Turma", "Cidade"]
+        and t2.linhas == [["Ana; Souza", "3º A\nmanhã", ""], ["Bruno", "", "Brasília"]], "CSV salvo e lido de novo")
+j.registros.remover_coluna(2)
+j.registros.remover_linhas([0])
+confere(m_.colunas == ["Nome completo", "Turma"] and m_.linhas == [["Bruno", ""], ["", ""]], "excluir coluna e linha")
+j.base_modificada = False
+
 j.abrir_base(os.path.join(EX, "destinatarios.ods"))
 j.registros.marcar([1], False)
 confere(len(j.registros.registros()) == 2, "desmarcar registro")

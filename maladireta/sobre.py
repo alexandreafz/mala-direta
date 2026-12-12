@@ -38,6 +38,10 @@ AJUDA_PT = f"""
 <p>Abra a base: <b>CSV</b> (separador e codificação detectados sozinhos), <b>planilha ODS</b> do
 LibreOffice Calc ou <b>documento ODT</b> do Writer com uma <b>tabela</b>. A primeira linha tem os nomes
 dos campos. Marque ou desmarque registros; o filtro procura em todas as colunas.</p>
+<p>Também dá para <b>criar a base aqui</b>: “Nova base…” pede os nomes das colunas. Dois cliques numa
+célula editam (Enter confirma, Shift+Enter quebra a linha); os botões e o menu do botão direito
+adicionam e excluem linhas e colunas, e dois cliques no título renomeiam a coluna. “Salvar” grava em
+<b>CSV</b> (bases ODS/ODT são salvas como um novo arquivo CSV).</p>
 <h3>2. Modelo</h3>
 <ul>
 <li><b>Editor interno</b>: escreva o texto com formatação. Dois cliques num campo da lista inserem
@@ -70,6 +74,10 @@ AJUDA_EN = f"""
 <p>Open the data: <b>CSV</b> (separator and encoding detected automatically), a LibreOffice Calc
 <b>ODS spreadsheet</b> or a Writer <b>ODT document</b> with a <b>table</b>. The first row has the field
 names. Check or uncheck records; the filter searches all columns.</p>
+<p>You can also <b>create the data here</b>: “New data…” asks for the column names. Double-click a cell
+to edit it (Enter confirms, Shift+Enter adds a line break); the buttons and the right-click menu add and
+delete rows and columns, and double-clicking a column title renames it. “Save” writes <b>CSV</b>
+(ODS/ODT data is saved as a new CSV file).</p>
 <h3>2. Template</h3>
 <ul>
 <li><b>Built-in editor</b>: write the formatted text. Double-click a field in the list to insert

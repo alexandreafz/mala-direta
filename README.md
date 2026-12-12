@@ -13,6 +13,8 @@ one for each row of a data source. It is written in Python with Qt 6.
 
 - 📄 **Data source:** a **CSV** file (separator and encoding detected automatically), an **ODS**
   spreadsheet (LibreOffice Calc) or a **table inside an ODT** document (LibreOffice Writer).
+- 🗂️ **Create and edit the data in the app:** a new data source with the columns you want; edit
+  cells, add and delete rows and columns, rename columns, and save as **CSV**.
 - ✍️ **Template:** write it in the **built-in editor** (fonts, bold, colors, alignment), or use a
   **LibreOffice Writer ODT document** with fields written as `«Name»` or `{{Name}}`. The document
   formatting is kept: header, footer, images and tables. LibreOffice's own mail merge fields also work.
@@ -69,8 +71,10 @@ You can also run it straight from the folder with `./mala-direta`.
 
 ### Using it
 
-1. **Data:** open the CSV, ODS or ODT file. The first row has the field names. Check or uncheck
-   records; the filter searches all columns.
+1. **Data:** open the CSV, ODS or ODT file, or click **New data…** and type the column names. The
+   first row has the field names. Double-click a cell to edit it (Enter confirms, Shift+Enter adds a
+   line break). Use the buttons or the right-click menu to add or delete rows and columns. **Save**
+   writes CSV. Check or uncheck records; the filter searches all columns.
 2. **Template:** write the text in the built-in editor and double-click a field to insert it. Or
    open an ODT made in LibreOffice Writer with the fields typed as `«Name»` or `{{Name}}`. Upper or
    lower case does not matter, and `«#»` is the record number.
@@ -125,6 +129,8 @@ uma base de dados. É feito em Python com Qt 6.
 
 - 📄 **Base de dados:** arquivo **CSV** (separador e codificação detectados sozinhos), planilha
   **ODS** (LibreOffice Calc) ou **tabela dentro de um ODT** (LibreOffice Writer).
+- 🗂️ **Crie e edite a base no próprio programa:** base nova com as colunas que você quiser;
+  edite células, adicione e exclua linhas e colunas, renomeie colunas e salve em **CSV**.
 - ✍️ **Modelo:** escreva no **editor interno** (fonte, negrito, cores, alinhamento) ou use um
   **documento ODT do LibreOffice Writer** com os campos escritos como `«Nome»` ou `{{Nome}}`. A
   formatação do documento fica toda: cabeçalho, rodapé, imagens e tabelas. Os campos de mala direta
@@ -182,8 +188,11 @@ Também dá para rodar direto da pasta com `./mala-direta`.
 
 ### Como usar
 
-1. **Dados:** abra o arquivo CSV, ODS ou ODT. A primeira linha tem os nomes dos campos. Marque ou
-   desmarque registros; o filtro procura em todas as colunas.
+1. **Dados:** abra o arquivo CSV, ODS ou ODT, ou clique em **Nova base…** e digite os nomes das
+   colunas. A primeira linha tem os nomes dos campos. Dois cliques numa célula editam (Enter
+   confirma, Shift+Enter quebra a linha). Os botões e o menu do botão direito adicionam e excluem
+   linhas e colunas. **Salvar** grava em CSV. Marque ou desmarque registros; o filtro procura em
+   todas as colunas.
 2. **Modelo:** escreva o texto no editor interno e dê dois cliques num campo para inseri-lo. Ou
    abra um ODT feito no LibreOffice Writer com os campos digitados como `«Nome»` ou `{{Nome}}`.
    Maiúsculas e minúsculas tanto faz, e `«#»` é o número do registro.

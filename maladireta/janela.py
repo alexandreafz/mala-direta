@@ -6,23 +6,23 @@ import shutil
 import subprocess
 import tempfile
 
-from PyQt6.QtCore import (QAbstractTableModel, QModelIndex, QSettings, QStandardPaths, QSortFilterProxyModel, Qt,
+from PyQt6.QtCore import (QAbstractTableModel, QEvent, QModelIndex, QSettings, QStandardPaths, QSortFilterProxyModel, Qt,
                           QThread, QUrl, pyqtSignal)
 from PyQt6.QtGui import (QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QPixmap,
                          QFontDatabase, QKeySequence, QSyntaxHighlighter, QTextCharFormat, QTextDocument)
 from PyQt6.QtPrintSupport import QPrintDialog
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog,
-                             QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFontComboBox, QFormLayout, QGroupBox,
+                             QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QInputDialog, QMenu, QFontComboBox, QFormLayout, QGroupBox,
                              QHBoxLayout, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit,
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSpinBox, QSplitter,
-                             QStackedWidget, QTableView, QTabWidget, QTextBrowser, QTextEdit,
+                             QStackedWidget, QStyledItemDelegate, QTableView, QTabWidget, QTextBrowser, QTextEdit,
                              QToolBar, QVBoxLayout, QWidget)
 
 from .traducao import T
 from . import VERSAO, editor, sobre
 from .campos import PADRAO, Registro, chave, nome_de_arquivo, substituir_texto
-from .dados import ErroBase, ler_base
+from .dados import ErroBase, Tabela, ler_base, salvar_csv
 from .etiquetas import distribuir
 from .odt import ErroModelo, ModeloODT, converter_pdf, gerar_etiquetas, soffice
 from .pagina import AbaPagina
@@ -53,6 +53,8 @@ def icone(nome, botao, texto):
 
 class ModeloRegistros(QAbstractTableModel):
     marcacaoMudou = pyqtSignal()
+    editado = pyqtSignal()          # célula, linha ou coluna mudou
+    colunasMudaram = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -96,6 +98,8 @@ class ModeloRegistros(QAbstractTableModel):
         f = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
         if ind.column() == 0:
             f |= Qt.ItemFlag.ItemIsUserCheckable
+        else:
+            f |= Qt.ItemFlag.ItemIsEditable
         return f
 
     def setData(self, ind, valor, papel=Qt.ItemDataRole.EditRole):
@@ -104,7 +108,66 @@ class ModeloRegistros(QAbstractTableModel):
             self.dataChanged.emit(ind, ind, [papel])
             self.marcacaoMudou.emit()
             return True
+        if ind.column() > 0 and papel == Qt.ItemDataRole.EditRole:
+            valor = str(valor)
+            linha = self.linhas[ind.row()]
+            while len(linha) < len(self.colunas):
+                linha.append("")
+            if linha[ind.column() - 1] != valor:
+                linha[ind.column() - 1] = valor
+                self.dataChanged.emit(ind, ind)
+                self.editado.emit()
+            return True
         return False
+
+    # edição da estrutura (as listas são as mesmas da Tabela, que fica atualizada junto)
+
+    def inserir_linha(self, pos=None):
+        pos = len(self.linhas) if pos is None else pos
+        self.beginInsertRows(QModelIndex(), pos, pos)
+        self.linhas.insert(pos, [""] * len(self.colunas))
+        self.marcados.insert(pos, True)
+        self.endInsertRows()
+        self.editado.emit()
+        self.marcacaoMudou.emit()
+        return pos
+
+    def remover_linhas(self, linhas):
+        for r in sorted(set(linhas), reverse=True):
+            self.beginRemoveRows(QModelIndex(), r, r)
+            del self.linhas[r]
+            del self.marcados[r]
+            self.endRemoveRows()
+        self.editado.emit()
+        self.marcacaoMudou.emit()
+
+    def inserir_coluna(self, nome, pos=None):
+        pos = len(self.colunas) if pos is None else pos
+        self.beginInsertColumns(QModelIndex(), pos + 1, pos + 1)
+        self.colunas.insert(pos, nome)
+        for l in self.linhas:
+            while len(l) < pos:
+                l.append("")
+            l.insert(pos, "")
+        self.endInsertColumns()
+        self.editado.emit()
+        self.colunasMudaram.emit()
+
+    def renomear_coluna(self, i, nome):
+        self.colunas[i] = nome
+        self.headerDataChanged.emit(Qt.Orientation.Horizontal, i + 1, i + 1)
+        self.editado.emit()
+        self.colunasMudaram.emit()
+
+    def remover_coluna(self, i):
+        self.beginRemoveColumns(QModelIndex(), i + 1, i + 1)
+        del self.colunas[i]
+        for l in self.linhas:
+            if i < len(l):
+                del l[i]
+        self.endRemoveColumns()
+        self.editado.emit()
+        self.colunasMudaram.emit()
 
     def marcar(self, linhas, como=None):
         for r in linhas:
@@ -115,7 +178,45 @@ class ModeloRegistros(QAbstractTableModel):
 
     def registros(self):
         return [Registro(self.colunas, l, i + 1)
-                for i, l in enumerate(self.linhas) if self.marcados[i]]
+                for i, l in enumerate(self.linhas)
+                if self.marcados[i] and any(c.strip() for c in l)]
+
+
+class EditorCelula(QStyledItemDelegate):
+    """Edita a célula num campo de várias linhas: Enter confirma, Shift+Enter quebra a linha."""
+
+    def createEditor(self, pai, opcao, ind):
+        ed = QPlainTextEdit(pai)
+        ed.setTabChangesFocus(True)
+        ed.setFrameShape(QFrame.Shape.NoFrame)
+        ed.installEventFilter(self)
+        return ed
+
+    def setEditorData(self, ed, ind):
+        ed.setPlainText(ind.data(Qt.ItemDataRole.EditRole) or "")
+        ed.selectAll()
+
+    def setModelData(self, ed, modelo, ind):
+        modelo.setData(ind, ed.toPlainText(), Qt.ItemDataRole.EditRole)
+
+    def updateEditorGeometry(self, ed, opcao, ind):
+        r = opcao.rect
+        linhas = max((ind.data(Qt.ItemDataRole.EditRole) or "").count("\n") + 1, 1)
+        alt = max(r.height(), ed.fontMetrics().lineSpacing() * min(linhas + 1, 6) + 8)
+        ed.setGeometry(r.x(), r.y(), max(r.width(), 160), alt)
+
+    def eventFilter(self, ed, ev):
+        if ev.type() == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if ev.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                ed.insertPlainText("\n")
+            else:
+                self.commitData.emit(ed)
+                self.closeEditor.emit(ed, QStyledItemDelegate.EndEditHint.NoHint)
+            return True
+        if ev.type() == QEvent.Type.KeyPress and ev.key() == Qt.Key.Key_Escape:
+            self.closeEditor.emit(ed, QStyledItemDelegate.EndEditHint.RevertModelCache)
+            return True
+        return super().eventFilter(ed, ev)
 
 
 class Filtro(QSortFilterProxyModel):
@@ -225,6 +326,9 @@ class Janela(QMainWindow):
         self.filtro = Filtro()
         self.filtro.setSourceModel(self.registros)
         self.registros.marcacaoMudou.connect(self._marcacao_mudou)
+        self.base_modificada = False
+        self.registros.editado.connect(self._base_editada)
+        self.registros.colunasMudaram.connect(self._campos_mudaram)
 
         self.abas = QTabWidget()
         self.abas.addTab(self._aba_dados(), QIcon.fromTheme("x-office-spreadsheet"), T("1. Dados"))
@@ -329,10 +433,18 @@ class Janela(QMainWindow):
         bt_rec = icone("view-refresh", QPushButton(), T("Recarregar"))
         bt_rec.setToolTip(T("Ler o arquivo de novo"))
         bt_rec.clicked.connect(lambda: self.abrir_base(self.caminho_base) if self.caminho_base else None)
+        bt_nova = QPushButton(QIcon.fromTheme("document-new"), T("Nova base…"))
+        bt_nova.setToolTip(T("Criar uma base de dados vazia, com as colunas que você quiser"))
+        bt_nova.clicked.connect(self.nova_base)
+        self.bt_salvar_base = QPushButton(QIcon.fromTheme("document-save"), T("Salvar"))
+        self.bt_salvar_base.setToolTip(T("Salvar a base em CSV"))
+        self.bt_salvar_base.clicked.connect(lambda: self.salvar_base())
+        bt_salvar_como = QPushButton(QIcon.fromTheme("document-save-as"), T("Salvar como…"))
+        bt_salvar_como.clicked.connect(lambda: self.salvar_base(como=True))
         linha.addWidget(QLabel(T("Base de dados:")))
         linha.addWidget(self.ed_base, 1)
-        linha.addWidget(bt)
-        linha.addWidget(bt_rec)
+        for b in (bt, bt_nova, self.bt_salvar_base, bt_salvar_como, bt_rec):
+            linha.addWidget(b)
         lay.addLayout(linha)
 
         linha = QHBoxLayout()
@@ -357,6 +469,26 @@ class Janela(QMainWindow):
             linha.addWidget(b)
         lay.addLayout(linha)
 
+        # edição: linhas e colunas
+        linha = QHBoxLayout()
+        self.botoes_edicao = []
+        for icone_, texto, dica, func in (
+                ("list-add", T("Adicionar linha"), T("Adicionar uma linha (registro)"), self.adicionar_linha),
+                ("list-remove", T("Excluir linhas"), T("Excluir as linhas selecionadas"), self.excluir_linhas),
+                ("insert-table-column", T("Adicionar coluna…"), T("Adicionar uma coluna (campo)"), self.adicionar_coluna),
+                ("edit-rename", T("Renomear coluna…"), T("Renomear a coluna atual (ou dois cliques no título)"),
+                 self.renomear_coluna),
+                ("delete-table-column", T("Excluir coluna"), T("Excluir a coluna atual"), self.excluir_coluna)):
+            b = QPushButton(QIcon.fromTheme(icone_), texto)
+            b.setToolTip(dica)
+            b.clicked.connect(func)
+            linha.addWidget(b)
+            self.botoes_edicao.append(b)
+        dica = QLabel(T("Para editar, dois cliques na célula (Enter confirma, Shift+Enter quebra a linha)."))
+        dica.setStyleSheet("color: gray")
+        linha.addWidget(dica, 1)
+        lay.addLayout(linha)
+
         self.tabela = QTableView()
         self.tabela.setModel(self.filtro)
         self.tabela.setSortingEnabled(True)
@@ -365,7 +497,14 @@ class Janela(QMainWindow):
         self.tabela.setAlternatingRowColors(True)
         self.tabela.verticalHeader().hide()
         self.tabela.horizontalHeader().setStretchLastSection(True)
-        self.tabela.doubleClicked.connect(self._ver_registro)
+        self.tabela.setItemDelegate(EditorCelula(self.tabela))
+        self.tabela.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked
+                                    | QAbstractItemView.EditTrigger.EditKeyPressed
+                                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
+        self.tabela.horizontalHeader().sectionDoubleClicked.connect(
+            lambda sec: self.renomear_coluna(sec - 1) if sec > 0 else None)
+        self.tabela.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tabela.customContextMenuRequested.connect(self._menu_tabela)
         lay.addWidget(self.tabela, 1)
 
         self.lb_dados = QLabel()
@@ -380,15 +519,17 @@ class Janela(QMainWindow):
             self.abrir_base(arq)
 
     def abrir_base(self, caminho, tabela=None):
+        if not self._pode_descartar_base():
+            return False
         try:
             self.tabelas = ler_base(caminho, self.ck_cabecalho.isChecked())
         except (OSError, ErroBase, ValueError) as e:
             QMessageBox.warning(self, T("Mala Direta"), T("Não foi possível ler a base:\n{0}\n\n{1}").format(caminho, e))
             return False
-        anterior = tabela if tabela is not None else self.cb_tabela.currentText()
+        anterior = tabela if tabela is not None else self.cb_tabela.currentData()
         self.caminho_base = caminho
-        self.ed_base.setText(curto(caminho))
-        self.ed_base.setToolTip(caminho)
+        self.base_modificada = False
+        self._mostrar_caminho_base()
         self.cfg.setValue("base", caminho)
         self.cb_tabela.blockSignals(True)
         self.cb_tabela.clear()
@@ -400,6 +541,181 @@ class Janela(QMainWindow):
         self.cb_tabela.setEnabled(len(self.tabelas) > 1)
         self._tabela_escolhida()
         return True
+
+    # ------------------------------------------------------------ criar e editar a base
+
+    def _mostrar_caminho_base(self):
+        if self.caminho_base:
+            self.ed_base.setText(curto(self.caminho_base) + (" *" if self.base_modificada else ""))
+            self.ed_base.setToolTip(self.caminho_base)
+        else:
+            self.ed_base.setText(T("(nova base, ainda não salva)") if self.registros.colunas else "")
+            self.ed_base.setToolTip("")
+
+    def _base_editada(self):
+        if not self.base_modificada:
+            self.base_modificada = True
+            self._mostrar_caminho_base()
+        self._marcacao_mudou()
+
+    def _pode_descartar_base(self):
+        if not self.base_modificada:
+            return True
+        r = QMessageBox.question(self, T("Mala Direta"), T("A base de dados foi alterada. Salvar em CSV?"),
+                                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+                                 | QMessageBox.StandardButton.Cancel)
+        if r == QMessageBox.StandardButton.Save:
+            return self.salvar_base()
+        if r == QMessageBox.StandardButton.Discard:
+            self.base_modificada = False
+            return True
+        return False
+
+    def nova_base(self):
+        if not self._pode_descartar_base():
+            return
+        texto, ok = QInputDialog.getText(
+            self, T("Nova base de dados"),
+            T("Nomes das colunas (campos), separados por vírgula:"),
+            text=T("Nome, Endereço, Cidade, CEP"))
+        if not ok:
+            return
+        colunas = []
+        for c in texto.split(","):
+            c = " ".join(c.split())
+            if c and c.casefold() not in {x.casefold() for x in colunas}:
+                colunas.append(c)
+        if not colunas:
+            return
+        self.tabelas = [Tabela(T("Nova base"), [colunas], True)]
+        self.caminho_base = ""
+        self.cfg.remove("base")
+        self.ck_cabecalho.blockSignals(True)
+        self.ck_cabecalho.setChecked(True)
+        self.ck_cabecalho.blockSignals(False)
+        self.cb_tabela.blockSignals(True)
+        self.cb_tabela.clear()
+        self.cb_tabela.addItem(T("Nova base"), T("Nova base"))
+        self.cb_tabela.blockSignals(False)
+        self.cb_tabela.setEnabled(False)
+        self._tabela_escolhida()
+        self.base_modificada = False
+        self.adicionar_linha()
+
+    def salvar_base(self, como=False):
+        """Salva a base atual em CSV. Bases ODS/ODT sempre pedem um novo nome (.csv)."""
+        if not self.registros.colunas:
+            QMessageBox.information(self, T("Mala Direta"), T("Não há base para salvar. Crie uma com “Nova base…”."))
+            return False
+        self.tabela.setFocus()          # termina a edição de uma célula aberta
+        arq = self.caminho_base
+        if como or not arq or not arq.lower().endswith((".csv", ".tsv", ".txt")):
+            pasta = (os.path.dirname(arq) if arq else self.cfg.value("pasta_base", os.path.expanduser("~")))
+            base = os.path.splitext(os.path.basename(arq))[0] if arq else T("base")
+            arq, _ = QFileDialog.getSaveFileName(self, T("Salvar base de dados"),
+                                                 os.path.join(pasta, base + ".csv"), T("CSV (*.csv)"))
+            if not arq:
+                return False
+            if not arq.lower().endswith((".csv", ".tsv", ".txt")):
+                arq += ".csv"
+        i = self.cb_tabela.currentIndex()
+        delim = self.tabelas[i].delimitador if 0 <= i < len(self.tabelas) and arq == self.caminho_base else None
+        try:
+            salvar_csv(arq, self.registros.colunas, self.registros.linhas, delim)
+        except OSError as e:
+            QMessageBox.warning(self, T("Mala Direta"), T("Não foi possível salvar:\n{0}").format(e))
+            return False
+        if arq != self.caminho_base:
+            # a base passa a ser o CSV salvo (com uma única tabela)
+            t = self.tabelas[i] if 0 <= i < len(self.tabelas) else Tabela("", [[]], True)
+            t.nome = os.path.basename(arq)
+            self.tabelas = [t]
+            self.cb_tabela.blockSignals(True)
+            self.cb_tabela.clear()
+            self.cb_tabela.addItem(T("{0}  ({1} registros)").format(t.nome, len(t.linhas)), t.nome)
+            self.cb_tabela.blockSignals(False)
+            self.cb_tabela.setEnabled(False)
+            self.caminho_base = arq
+            self.cfg.setValue("base", arq)
+            self.cfg.setValue("pasta_base", os.path.dirname(arq))
+        self.base_modificada = False
+        self._mostrar_caminho_base()
+        self._marcacao_mudou()
+        self.statusBar().showMessage(T("Base salva em {0}").format(curto(arq)), 5000)
+        return True
+
+    def _linha_atual(self):
+        ind = self.tabela.currentIndex()
+        return self.filtro.mapToSource(ind).row() if ind.isValid() else None
+
+    def _coluna_atual(self):
+        ind = self.tabela.currentIndex()
+        return ind.column() - 1 if ind.isValid() and ind.column() > 0 else None
+
+    def adicionar_linha(self):
+        if not self.registros.colunas:
+            self.nova_base()
+            return
+        r = self.registros.inserir_linha()
+        ind = self.filtro.mapFromSource(self.registros.index(r, 1))
+        if ind.isValid():
+            self.tabela.scrollTo(ind)
+            self.tabela.setCurrentIndex(ind)
+            self.tabela.edit(ind)
+
+    def excluir_linhas(self):
+        linhas = sorted({self.filtro.mapToSource(i).row() for i in self.tabela.selectionModel().selectedRows()})
+        if not linhas:
+            r = self._linha_atual()
+            linhas = [r] if r is not None else []
+        if not linhas:
+            return
+        if len(linhas) > 1 and QMessageBox.question(
+                self, T("Mala Direta"), T("Excluir {0} linhas?").format(len(linhas))) != QMessageBox.StandardButton.Yes:
+            return
+        self.registros.remover_linhas(linhas)
+
+    def _nome_coluna(self, titulo, atual="", ignorar=None):
+        nome, ok = QInputDialog.getText(self, titulo, T("Nome da coluna:"), text=atual)
+        nome = " ".join(nome.split())
+        if not ok or not nome:
+            return None
+        if any(c.casefold() == nome.casefold() for i, c in enumerate(self.registros.colunas) if i != ignorar):
+            QMessageBox.information(self, T("Mala Direta"), T("Já existe uma coluna chamada “{0}”.").format(nome))
+            return None
+        return nome
+
+    def adicionar_coluna(self):
+        if not self.registros.colunas:
+            self.nova_base()
+            return
+        nome = self._nome_coluna(T("Adicionar coluna"))
+        if nome:
+            c = self._coluna_atual()
+            self.registros.inserir_coluna(nome, None if c is None else c + 1)
+            self.tabela.resizeColumnsToContents()
+
+    def renomear_coluna(self, c=None):
+        c = self._coluna_atual() if c is None or c is False else c
+        if c is None or not (0 <= c < len(self.registros.colunas)):
+            QMessageBox.information(self, T("Mala Direta"), T("Clique numa célula da coluna que quer mudar."))
+            return
+        nome = self._nome_coluna(T("Renomear coluna"), self.registros.colunas[c], ignorar=c)
+        if nome and nome != self.registros.colunas[c]:
+            self.registros.renomear_coluna(c, nome)
+
+    def excluir_coluna(self, c=None):
+        c = self._coluna_atual() if c is None or c is False else c
+        if c is None or not (0 <= c < len(self.registros.colunas)):
+            QMessageBox.information(self, T("Mala Direta"), T("Clique numa célula da coluna que quer mudar."))
+            return
+        if len(self.registros.colunas) == 1:
+            QMessageBox.information(self, T("Mala Direta"), T("A base precisa de pelo menos uma coluna."))
+            return
+        if QMessageBox.question(self, T("Mala Direta"),
+                                T("Excluir a coluna “{0}” e todos os seus dados?").format(self.registros.colunas[c])
+                                ) == QMessageBox.StandardButton.Yes:
+            self.registros.remover_coluna(c)
 
     def _tabela_escolhida(self):
         i = self.cb_tabela.currentIndex()
@@ -416,6 +732,13 @@ class Janela(QMainWindow):
         self._campos_mudaram()
 
     def _cabecalho_mudou(self, sim):
+        if self.base_modificada:
+            QMessageBox.information(self, T("Mala Direta"),
+                                    T("Salve as alterações da base antes de mudar esta opção."))
+            self.ck_cabecalho.blockSignals(True)
+            self.ck_cabecalho.setChecked(not sim)
+            self.ck_cabecalho.blockSignals(False)
+            return
         for t in self.tabelas:
             t.definir_cabecalho(sim)
         self.cb_tabela.blockSignals(True)
@@ -432,15 +755,33 @@ class Janela(QMainWindow):
     def _marcacao_mudou(self):
         total = len(self.registros.linhas)
         sel = sum(self.registros.marcados)
-        texto = (T("{0} registros, {1} marcados para a mala direta.").format(total, sel) if total
-                 else T("Abra uma base de dados: CSV, planilha ODS ou documento ODT com uma tabela."))
+        texto = (T("{0} registros, {1} marcados para a mala direta.").format(total, sel)
+                 if total or self.registros.colunas
+                 else T("Abra uma base de dados (CSV, planilha ODS ou documento ODT com uma tabela) ou crie uma nova."))
+        if self.base_modificada:
+            texto += "  " + T("— alterações não salvas")
         self.lb_dados.setText(texto)
         if hasattr(self, "lb_resumo"):
             self._atualizar_resumo()
 
+    def _menu_tabela(self, pos):
+        ind = self.tabela.indexAt(pos)
+        m = QMenu(self)
+        if ind.isValid():
+            m.addAction(QIcon.fromTheme("document-preview"), T("Ver na prévia"), lambda: self._ver_registro(ind))
+            m.addSeparator()
+        m.addAction(QIcon.fromTheme("list-add"), T("Adicionar linha"), self.adicionar_linha)
+        if self.tabela.selectionModel().selectedRows():
+            m.addAction(QIcon.fromTheme("list-remove"), T("Excluir as linhas selecionadas"), self.excluir_linhas)
+        m.addSeparator()
+        m.addAction(QIcon.fromTheme("insert-table-column"), T("Adicionar coluna…"), self.adicionar_coluna)
+        if ind.isValid() and ind.column() > 0:
+            c = ind.column() - 1
+            m.addAction(QIcon.fromTheme("edit-rename"), T("Renomear coluna…"), lambda: self.renomear_coluna(c))
+            m.addAction(QIcon.fromTheme("delete-table-column"), T("Excluir coluna"), lambda: self.excluir_coluna(c))
+        m.exec(self.tabela.viewport().mapToGlobal(pos))
+
     def _ver_registro(self, ind):
-        if ind.column() == 0:
-            return
         r = self.filtro.mapToSource(ind).row()
         sel = [i for i, m in enumerate(self.registros.marcados) if m]
         if r in sel:
@@ -1288,7 +1629,7 @@ class Janela(QMainWindow):
             QMessageBox.information(self, T("Mala Direta"), T("Espere a geração terminar."))
             ev.ignore()
             return
-        if not self._pode_descartar_editor():
+        if not self._pode_descartar_editor() or not self._pode_descartar_base():
             ev.ignore()
             return
         self.cfg.setValue("geometria", self.saveGeometry())

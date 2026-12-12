@@ -27,6 +27,7 @@ class Tabela:
     def __init__(self, nome, linhas, cabecalho=True):
         self.nome = nome
         self.brutas = [l for l in linhas if any(c.strip() for c in l)]
+        self.delimitador = None
         self.definir_cabecalho(cabecalho)
 
     def definir_cabecalho(self, cabecalho: bool):
@@ -70,7 +71,27 @@ def ler_csv(caminho, cabecalho=True):
         sep = max(";,\t|", key=primeira.count)
         dialeto = type("Dialeto", (csv.excel,), {"delimiter": sep})
     linhas = list(csv.reader(io.StringIO(texto), dialeto))
-    return [Tabela(os.path.basename(caminho), linhas, cabecalho)]
+    tab = Tabela(os.path.basename(caminho), linhas, cabecalho)
+    tab.delimitador = dialeto.delimiter
+    return [tab]
+
+
+def salvar_csv(caminho, colunas, linhas, delimitador=None):
+    """Grava a base em CSV (UTF-8 com BOM, que o Excel e o LibreOffice abrem com acentos).
+
+    Sem delimitador: tab para .tsv, ponto e vírgula para o resto (padrão das planilhas no Brasil).
+    Linhas totalmente vazias não são gravadas. Grava num arquivo temporário e troca no fim.
+    """
+    if delimitador is None:
+        delimitador = "\t" if caminho.lower().endswith(".tsv") else ";"
+    temp = caminho + ".tmp"
+    with open(temp, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=delimitador, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+        w.writerow(colunas)
+        for l in linhas:
+            if any(c.strip() for c in l):
+                w.writerow(list(l) + [""] * (len(colunas) - len(l)))
+    os.replace(temp, caminho)
 
 
 # ---------------------------------------------------------------- ODF
