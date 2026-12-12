@@ -1,0 +1,74 @@
+.TH MALA-DIRETA 1 "dezembro de 2026" "mala-direta 1.2.0" "Comandos do usuário"
+.SH NOME
+mala-direta \- mala direta com Qt6: cartas, etiquetas, cartões e crachás a partir de CSV, ODS ou ODT
+.SH SINOPSE
+.B mala-direta
+[\fIOPÇÕES\fR]
+.br
+.B mala-direta
+\fB\-\-modelo\fR \fIARQUIVO\fR (\fB\-\-base\fR \fIARQUIVO\fR | \fB\-\-folha\fR \fIFOLHA\fR) \fB\-\-gerar\fR \fIPASTA\fR [\fIOPÇÕES\fR]
+.SH DESCRIÇÃO
+Sem \fB\-\-gerar\fR, abre a janela. A base de dados é um arquivo CSV, uma planilha ODS ou uma
+tabela dentro de um documento ODT; a primeira linha tem os nomes dos campos. O modelo é escrito no
+editor interno (HTML) ou é um documento ODT do LibreOffice Writer com os campos escritos como
+\fB«Nome»\fR ou \fB{{Nome}}\fR; \fB«#»\fR é o número do registro.
+.PP
+Saída: PDF, ODT ou HTML, um registro por página ou vários por página (etiquetas, cartões,
+crachás), com layout configurável, folhas prontas e importação de arquivos \fI.pmc\fR da Pimaco.
+.SH OPÇÕES
+Toda opção também tem nome em inglês (entre parênteses).
+.TP
+\fB\-\-base\fR (\fB\-\-data\fR) \fIARQUIVO\fR
+base de dados: .csv, .ods ou .odt com tabela
+.TP
+\fB\-\-tabela\fR (\fB\-\-table\fR) \fINOME\fR
+planilha ou tabela a usar (padrão: a primeira)
+.TP
+\fB\-\-sem\-cabecalho\fR (\fB\-\-no\-header\fR)
+a primeira linha já é um registro
+.TP
+\fB\-\-modelo\fR (\fB\-\-template\fR) \fIARQUIVO\fR
+modelo: .odt (LibreOffice) ou .html/.txt (editor interno)
+.TP
+\fB\-\-gerar\fR (\fB\-\-generate\fR) \fIPASTA\fR
+gera sem abrir a janela, nesta pasta
+.TP
+\fB\-\-formato\fR (\fB\-\-format\fR) \fBpdf\fR|\fBodt\fR|\fBhtml\fR
+formato de saída (padrão: pdf)
+.TP
+\fB\-\-nome\fR (\fB\-\-name\fR) \fINOME\fR
+nome do arquivo único
+.TP
+\fB\-\-separados\fR (\fB\-\-separate\fR) \fIPADRÃO\fR
+um arquivo por registro, com nome tirado dos campos, ex.: \(aq«#» \- «Nome»\(aq
+.TP
+\fB\-\-folha\fR (\fB\-\-sheet\fR) \fIFOLHA\fR
+vários por página: arquivo .pmc da Pimaco, ODT de etiquetas ou nome de uma folha pronta (ex.: A4363)
+.TP
+\fB\-\-inicio\fR (\fB\-\-start\fR) \fIN\fR
+começar na etiqueta N (aproveitar folha já usada)
+.TP
+\fB\-\-copias\fR (\fB\-\-copies\fR) \fIN\fR
+cópias de cada registro; sem base, N etiquetas iguais
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+mostra a ajuda e sai
+.TP
+\fB\-\-versao\fR (\fB\-\-version\fR)
+mostra a versão e sai
+.SH AMBIENTE
+.TP
+.B MALADIRETA_IDIOMA
+\fBpt\fR ou \fBen\fR força o idioma da interface (padrão: o do sistema).
+.SH EXEMPLOS
+.nf
+mala-direta \-\-base destinatarios.csv \-\-modelo carta.odt \-\-gerar ~/saida
+mala-direta \-\-base destinatarios.ods \-\-modelo etiqueta.html \-\-folha A4363.pmc \-\-inicio 3 \-\-gerar ~/saida
+mala-direta \-\-modelo cartao.odt \-\-folha "cartão de visita" \-\-copias 10 \-\-gerar ~/saida
+.fi
+.SH OBSERVAÇÕES
+PDF a partir de modelo ODT precisa do LibreOffice. Imprima etiquetas em escala 100%.
+.SH AUTOR
+Alexandre Ferreira \(em https://github.com/alexandreafz/alexandreafz
+.br
+Página do projeto: https://github.com/alexandreafz/mala-direta \(em Licença MIT.

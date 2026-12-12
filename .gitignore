@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+build-deb/
+dist/
+LEIA-ME-local.md
+resumos.txt

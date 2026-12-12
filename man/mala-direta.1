@@ -1,0 +1,74 @@
+.TH MALA-DIRETA 1 "December 2026" "mala-direta 1.2.0" "User Commands"
+.SH NAME
+mala-direta \- mail merge with Qt6: letters, labels, cards and badges from CSV, ODS or ODT data
+.SH SYNOPSIS
+.B mala-direta
+[\fIOPTIONS\fR]
+.br
+.B mala-direta
+\fB\-\-template\fR \fIFILE\fR (\fB\-\-data\fR \fIFILE\fR | \fB\-\-sheet\fR \fISHEET\fR) \fB\-\-generate\fR \fIFOLDER\fR [\fIOPTIONS\fR]
+.SH DESCRIPTION
+Without \fB\-\-generate\fR, opens the window. The data source is a CSV file, an ODS spreadsheet or
+a table inside an ODT document; the first row has the field names. The template is written in the
+built-in editor (HTML) or is a LibreOffice Writer ODT document with fields written as
+\fB«Name»\fR or \fB{{Name}}\fR; \fB«#»\fR is the record number.
+.PP
+Output: PDF, ODT or HTML, one record per page or several per page (labels, cards, badges)
+with a configurable layout, ready-made sheets and import of Pimaco \fI.pmc\fR files.
+.SH OPTIONS
+Every option also has a Portuguese name (shown in parentheses).
+.TP
+\fB\-\-data\fR (\fB\-\-base\fR) \fIFILE\fR
+data source: .csv, .ods or .odt with a table
+.TP
+\fB\-\-table\fR (\fB\-\-tabela\fR) \fINAME\fR
+sheet or table to use (default: the first one)
+.TP
+\fB\-\-no\-header\fR (\fB\-\-sem\-cabecalho\fR)
+the first row is already a record
+.TP
+\fB\-\-template\fR (\fB\-\-modelo\fR) \fIFILE\fR
+template: .odt (LibreOffice) or .html/.txt (built-in editor)
+.TP
+\fB\-\-generate\fR (\fB\-\-gerar\fR) \fIFOLDER\fR
+generate without opening the window, in this folder
+.TP
+\fB\-\-format\fR (\fB\-\-formato\fR) \fBpdf\fR|\fBodt\fR|\fBhtml\fR
+output format (default: pdf)
+.TP
+\fB\-\-name\fR (\fB\-\-nome\fR) \fINAME\fR
+name of the single output file
+.TP
+\fB\-\-separate\fR (\fB\-\-separados\fR) \fIPATTERN\fR
+one file per record, named after the fields, e.g. \(aq«#» \- «Name»\(aq
+.TP
+\fB\-\-sheet\fR (\fB\-\-folha\fR) \fISHEET\fR
+several per page: Pimaco .pmc file, label ODT or name of a ready-made sheet (e.g. A4363)
+.TP
+\fB\-\-start\fR (\fB\-\-inicio\fR) \fIN\fR
+start at label number N (to reuse a partly used sheet)
+.TP
+\fB\-\-copies\fR (\fB\-\-copias\fR) \fIN\fR
+copies of each record; with no data, N identical labels
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+show the help and exit
+.TP
+\fB\-\-version\fR (\fB\-\-versao\fR)
+show the version and exit
+.SH ENVIRONMENT
+.TP
+.B MALADIRETA_IDIOMA
+\fBen\fR or \fBpt\fR forces the interface language (default: system language).
+.SH EXAMPLES
+.nf
+mala-direta \-\-data recipients.csv \-\-template letter.odt \-\-generate ~/out
+mala-direta \-\-data recipients.ods \-\-template label.html \-\-sheet A4363.pmc \-\-start 3 \-\-generate ~/out
+mala-direta \-\-template card.odt \-\-sheet "business card" \-\-copies 10 \-\-generate ~/out
+.fi
+.SH NOTES
+PDF from an ODT template needs LibreOffice. Print labels at 100% scale.
+.SH AUTHOR
+Alexandre Ferreira \(em https://github.com/alexandreafz/alexandreafz
+.br
+Project page: https://github.com/alexandreafz/mala-direta \(em MIT License.

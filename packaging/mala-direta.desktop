@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Mala Direta
+GenericName=Mail merge
+GenericName[pt_BR]=Mala direta
+Comment=Personalized letters, labels, cards and badges from CSV, ODS or ODT data
+Comment[pt_BR]=Cartas, etiquetas, cartões e crachás personalizados a partir de CSV, ODS ou ODT
+Exec=mala-direta
+Icon=mala-direta
+Terminal=false
+Categories=Office;WordProcessor;Qt;
+Keywords=mail merge;labels;cards;badges;csv;ods;odt;pimaco;mala direta;etiquetas;cartões;crachás;
+StartupWMClass=mala-direta
