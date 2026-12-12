@@ -72,6 +72,13 @@ ${PKG} (${DEBVERSION}) unstable; urgency=low
  -- Alexandre Ferreira <alexandreafz@users.noreply.github.com>  $(date -R)
 EOT
 
+# permissões: tudo legível por todos (os arquivos de origem podem ter vindo com umask 027)
+chmod -R u=rwX,go=rX "${STAGE}"
+chmod 755 "${STAGE}/usr/bin/mala-direta"
+if find "${STAGE}" ! -perm -o=r | grep -q .; then
+    echo "erro: há arquivos sem permissão de leitura no pacote"; exit 1
+fi
+
 INSTALLED_SIZE="$(du -sk --exclude=DEBIAN "${STAGE}" | cut -f1)"
 mkdir -p "${STAGE}/DEBIAN"
 cat > "${STAGE}/DEBIAN/control" << EOT

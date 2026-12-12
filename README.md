@@ -47,7 +47,7 @@ one for each row of a data source. It is written in Python with Qt 6.
 Download the `.deb` package from the [**latest release**][release] and install it (Debian/Ubuntu):
 
 ```sh
-sudo apt install ./mala-direta_1.2.0-1_all.deb
+sudo apt install ./mala-direta_*_all.deb
 ```
 
 Open **Mala Direta** from the applications menu, or run `mala-direta`.
@@ -160,7 +160,7 @@ uma base de dados. É feito em Python com Qt 6.
 Baixe o pacote `.deb` na [**versão mais recente**][release] e instale (Debian/Ubuntu):
 
 ```sh
-sudo apt install ./mala-direta_1.2.0-1_all.deb
+sudo apt install ./mala-direta_*_all.deb
 ```
 
 Abra o **Mala Direta** pelo menu de aplicativos, ou rode `mala-direta`.
