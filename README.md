@@ -72,8 +72,8 @@ You can also run it straight from the folder with `./mala-direta`.
 ### Using it
 
 1. **Data:** open the CSV, ODS or ODT file, or click **New data…** and type the column names. The
-   first row has the field names. Double-click a cell to edit it (Enter confirms, Shift+Enter adds a
-   line break). Use the buttons or the right-click menu to add or delete rows and columns. **Save**
+   first row has the field names. Double-click a cell to edit it (Enter goes to the row below and, on
+   the last row, adds a new one; Shift+Enter adds a line break). New rows go at the bottom. Use the buttons or the right-click menu to add or delete rows and columns. **Save**
    writes CSV. Check or uncheck records; the filter searches all columns.
 2. **Template:** write the text in the built-in editor and double-click a field to insert it. Or
    open an ODT made in LibreOffice Writer with the fields typed as `«Name»` or `{{Name}}`. Upper or
@@ -190,7 +190,8 @@ Também dá para rodar direto da pasta com `./mala-direta`.
 
 1. **Dados:** abra o arquivo CSV, ODS ou ODT, ou clique em **Nova base…** e digite os nomes das
    colunas. A primeira linha tem os nomes dos campos. Dois cliques numa célula editam (Enter
-   confirma, Shift+Enter quebra a linha). Os botões e o menu do botão direito adicionam e excluem
+   vai para a linha de baixo e, na última, cria uma linha nova; Shift+Enter quebra a linha). As
+   linhas novas entram embaixo. Os botões e o menu do botão direito adicionam e excluem
    linhas e colunas. **Salvar** grava em CSV. Marque ou desmarque registros; o filtro procura em
    todas as colunas.
 2. **Modelo:** escreva o texto no editor interno e dê dois cliques num campo para inseri-lo. Ou

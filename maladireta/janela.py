@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 from PyQt6.QtCore import (QAbstractTableModel, QEvent, QModelIndex, QSettings, QStandardPaths, QSortFilterProxyModel, Qt,
-                          QThread, QUrl, pyqtSignal)
+                          QThread, QTimer, QUrl, pyqtSignal)
 from PyQt6.QtGui import (QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QPixmap,
                          QFontDatabase, QKeySequence, QSyntaxHighlighter, QTextCharFormat, QTextDocument)
 from PyQt6.QtPrintSupport import QPrintDialog
@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QChe
                              QHBoxLayout, QLabel, QLineEdit, QListWidget,
                              QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit,
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSpinBox, QSplitter,
-                             QStackedWidget, QStyledItemDelegate, QTableView, QTabWidget, QTextBrowser, QTextEdit,
+                             QSizePolicy, QStackedWidget, QStyledItemDelegate, QTableView, QTabWidget, QTextBrowser, QTextEdit,
                              QToolBar, QVBoxLayout, QWidget)
 
 from .traducao import T
@@ -183,7 +183,15 @@ class ModeloRegistros(QAbstractTableModel):
 
 
 class EditorCelula(QStyledItemDelegate):
-    """Edita a célula num campo de várias linhas: Enter confirma, Shift+Enter quebra a linha."""
+    """Edita a célula num campo de várias linhas.
+
+    Enter confirma e desce para a linha de baixo (na última, cria uma linha nova);
+    Shift+Enter quebra a linha dentro da célula; Tab vai para a célula ao lado.
+    """
+
+    def __init__(self, pai, ao_enter=None):
+        super().__init__(pai)
+        self.ao_enter = ao_enter
 
     def createEditor(self, pai, opcao, ind):
         ed = QPlainTextEdit(pai)
@@ -206,14 +214,20 @@ class EditorCelula(QStyledItemDelegate):
         ed.setGeometry(r.x(), r.y(), max(r.width(), 160), alt)
 
     def eventFilter(self, ed, ev):
+        if ed.property("fechado"):
+            return ev.type() in (QEvent.Type.FocusOut, QEvent.Type.KeyPress)
         if ev.type() == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             if ev.modifiers() & Qt.KeyboardModifier.ShiftModifier:
                 ed.insertPlainText("\n")
             else:
                 self.commitData.emit(ed)
+                ed.setProperty("fechado", True)
                 self.closeEditor.emit(ed, QStyledItemDelegate.EndEditHint.NoHint)
+                if self.ao_enter:
+                    QTimer.singleShot(0, self.ao_enter)
             return True
         if ev.type() == QEvent.Type.KeyPress and ev.key() == Qt.Key.Key_Escape:
+            ed.setProperty("fechado", True)
             self.closeEditor.emit(ed, QStyledItemDelegate.EndEditHint.RevertModelCache)
             return True
         return super().eventFilter(ed, ev)
@@ -222,6 +236,8 @@ class EditorCelula(QStyledItemDelegate):
 class Filtro(QSortFilterProxyModel):
     def __init__(self):
         super().__init__()
+        # sem reordenar sozinho: a linha nova fica embaixo e as linhas não pulam enquanto se edita
+        self.setDynamicSortFilter(False)
         self.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.setFilterKeyColumn(-1)
         self.setSortRole(Qt.ItemDataRole.EditRole)
@@ -484,8 +500,10 @@ class Janela(QMainWindow):
             b.clicked.connect(func)
             linha.addWidget(b)
             self.botoes_edicao.append(b)
-        dica = QLabel(T("Para editar, dois cliques na célula (Enter confirma, Shift+Enter quebra a linha)."))
+        dica = QLabel(T("Dois cliques editam · Enter: linha de baixo (ou nova) · Shift+Enter: quebra"))
+        dica.setToolTip(T("Para editar, dois cliques na célula. Enter vai para a linha de baixo (na última, cria uma nova); Shift+Enter quebra a linha."))
         dica.setStyleSheet("color: gray")
+        dica.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         linha.addWidget(dica, 1)
         lay.addLayout(linha)
 
@@ -497,7 +515,7 @@ class Janela(QMainWindow):
         self.tabela.setAlternatingRowColors(True)
         self.tabela.verticalHeader().hide()
         self.tabela.horizontalHeader().setStretchLastSection(True)
-        self.tabela.setItemDelegate(EditorCelula(self.tabela))
+        self.tabela.setItemDelegate(EditorCelula(self.tabela, self._enter_na_celula))
         self.tabela.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked
                                     | QAbstractItemView.EditTrigger.EditKeyPressed
                                     | QAbstractItemView.EditTrigger.AnyKeyPressed)
@@ -652,10 +670,24 @@ class Janela(QMainWindow):
         ind = self.tabela.currentIndex()
         return ind.column() - 1 if ind.isValid() and ind.column() > 0 else None
 
+    def _enter_na_celula(self):
+        """Depois do Enter: desce uma linha; na última, cria uma linha nova."""
+        ind = self.tabela.currentIndex()
+        if not ind.isValid():
+            return
+        if ind.row() >= self.filtro.rowCount() - 1:
+            self.adicionar_linha()
+            return
+        abaixo = self.filtro.index(ind.row() + 1, max(ind.column(), 1))
+        self.tabela.setCurrentIndex(abaixo)
+        self.tabela.edit(abaixo)
+
     def adicionar_linha(self):
         if not self.registros.colunas:
             self.nova_base()
             return
+        if self.ed_filtro.text():
+            self.ed_filtro.clear()      # senão a linha nova (vazia) ficaria escondida pelo filtro
         r = self.registros.inserir_linha()
         ind = self.filtro.mapFromSource(self.registros.index(r, 1))
         if ind.isValid():

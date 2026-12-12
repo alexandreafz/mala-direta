@@ -59,12 +59,14 @@ EN = {
         "Create an empty data source, with the columns you want",
     "Salvar": "Save", "Salvar a base em CSV": "Save the data as CSV",
     "Excluir linhas": "Delete rows",
+    "Dois cliques editam · Enter: linha de baixo (ou nova) · Shift+Enter: quebra":
+        "Double-click to edit · Enter: row below (or new) · Shift+Enter: line break",
     "Adicionar uma linha (registro)": "Add a row (record)", "Excluir as linhas selecionadas": "Delete the selected rows",
     "Adicionar uma coluna (campo)": "Add a column (field)", "Renomear coluna…": "Rename column…",
     "Renomear a coluna atual (ou dois cliques no título)": "Rename the current column (or double-click its title)",
     "Excluir coluna": "Delete column", "Excluir a coluna atual": "Delete the current column",
-    "Para editar, dois cliques na célula (Enter confirma, Shift+Enter quebra a linha).":
-        "To edit, double-click a cell (Enter confirms, Shift+Enter adds a line break).",
+    "Para editar, dois cliques na célula. Enter vai para a linha de baixo (na última, cria uma nova); Shift+Enter quebra a linha.":
+        "To edit, double-click a cell. Enter goes to the row below (on the last one, adds a new row); Shift+Enter adds a line break.",
     "Ver na prévia": "Show in preview", "Adicionar linha": "Add row", "Adicionar coluna…": "Add column…",
     "Salve as alterações da base antes de mudar esta opção.": "Save the data changes before changing this option.",
     "Abra uma base de dados (CSV, planilha ODS ou documento ODT com uma tabela) ou crie uma nova.":

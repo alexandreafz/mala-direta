@@ -128,6 +128,30 @@ confere(j.salvar_base() and not j.base_modificada, "salvar base em CSV")
 t2 = ler_base(nova_csv)[0]
 confere(t2.colunas == ["Nome completo", "Turma", "Cidade"]
         and t2.linhas == [["Ana; Souza", "3º A\nmanhã", ""], ["Bruno", "", "Brasília"]], "CSV salvo e lido de novo")
+# linha nova vai para baixo mesmo com a tabela ordenada por outra coluna; Enter na última cria outra
+from PyQt6.QtTest import QTest  # noqa: E402
+j.show()
+j.abas.setCurrentIndex(0)
+app.processEvents()
+j.tabela.sortByColumn(1, _Qt.SortOrder.AscendingOrder)
+n0 = j.filtro.rowCount()
+j.adicionar_linha()
+app.processEvents()
+confere(j.tabela.currentIndex().row() == n0, "linha nova embaixo")
+ed_ = app.focusWidget()
+QTest.keyClicks(ed_, "Carla")
+QTest.keyClick(ed_, _Qt.Key.Key_Return)
+app.processEvents()
+app.processEvents()
+confere(j.filtro.rowCount() == n0 + 2 and j.tabela.currentIndex().row() == n0 + 1
+        and m_.linhas[n0][0] == "Carla", "Enter cria linha nova")
+QTest.keyClick(app.focusWidget(), _Qt.Key.Key_Escape)
+app.processEvents()
+for _ in range(2):
+    j.registros.remover_linhas([len(m_.linhas) - 1])
+j.tabela.sortByColumn(0, _Qt.SortOrder.AscendingOrder)
+j.hide()
+
 j.registros.remover_coluna(2)
 j.registros.remover_linhas([0])
 confere(m_.colunas == ["Nome completo", "Turma"] and m_.linhas == [["Bruno", ""], ["", ""]], "excluir coluna e linha")
