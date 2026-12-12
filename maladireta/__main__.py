@@ -167,6 +167,13 @@ def main():
             QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + ["/usr/share/icons"])
             QIcon.setThemeName("breeze")
     app.setApplicationName(T("Mala Direta"))
+    # botões padrão do Qt (Fechar, Cancelar, Sim…) no idioma da interface
+    from PyQt6.QtCore import QLibraryInfo, QTranslator
+    from .traducao import IDIOMA
+    if IDIOMA == "pt":
+        tradutor = QTranslator(app)
+        if tradutor.load("qtbase_pt_BR", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+            app.installTranslator(tradutor)
     app.setDesktopFileName("mala-direta")
     j = Janela()
     if a.base:
